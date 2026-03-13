@@ -3,20 +3,18 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { logEvent } from '../utils/log-event';
 
 export function useLifecycleTrace(name: string, details?: string) {
-  const renderPassRef = useRef(0);
   const hasCommittedRef = useRef(false);
   const suffix = details ? ` | ${details}` : '';
 
-  renderPassRef.current += 1;
   const renderPhase = hasCommittedRef.current ? 'update' : 'mount';
-  logEvent(`${name}: render (${renderPhase}, pass ${renderPassRef.current})${suffix}`);
+  logEvent(`${name}: render (${renderPhase})${suffix}`);
 
   useLayoutEffect(() => {
     const effectPhase = hasCommittedRef.current ? 'update' : 'mount';
     logEvent(`${name}: layout effect (${effectPhase})${suffix}`);
 
     return () => {
-      logEvent(`${name}: layout cleanup${suffix}`);
+      logEvent(`${name}: layout effect cleanup${suffix}`);
     };
   });
 

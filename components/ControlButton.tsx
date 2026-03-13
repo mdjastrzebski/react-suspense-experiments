@@ -2,22 +2,20 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 
 type Props = {
   label: string;
-loading: boolean;
+  loading: boolean;
   onPress: () => void;
   tone: 'outer' | 'inner';
 };
 
 export function ControlButton({ label, loading, onPress, tone }: Props) {
-  const title = loading ? 'Loading...' : `Suspend ${label}`;
+  const title = loading ? `Resolve ${label}` : `Suspend ${label}`;
 
   return (
     <Pressable
-      disabled={loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         tone === 'outer' ? styles.outerButton : styles.innerButton,
-        loading && styles.buttonDisabled,
         pressed && styles.buttonPressed,
       ]}
     >

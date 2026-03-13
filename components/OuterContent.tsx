@@ -9,13 +9,13 @@ import { LoadingComponent } from './LoadingComponent';
 
 type Props = {
   outerPromise: Promise<PromiseData>;
-  innerPromise: Promise<PromiseData>;
+  innerPromise: Promise<PromiseData> | null;
 };
 
 export function OuterContent({ outerPromise, innerPromise }: Props) {
   const data = use(outerPromise);
 
-  useLifecycleTrace('OuterContent', `cycle ${data.id}`);
+  useLifecycleTrace('OuterContent', `promise ${data.id}`);
 
   return (
     <View style={[styles.card, styles.outerCard]}>
@@ -37,7 +37,7 @@ export function OuterContent({ outerPromise, innerPromise }: Props) {
             />
           }
         >
-          <InnerContent dataPromise={innerPromise} />
+          {innerPromise ? <InnerContent dataPromise={innerPromise} /> : null}
         </Suspense>
       </View>
     </View>

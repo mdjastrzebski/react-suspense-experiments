@@ -8,63 +8,74 @@ import { OuterContent } from './components/OuterContent';
 import { PromiseData } from './utils/app-types';
 import { logEvent } from './utils/log-event';
 
-const AUTO_RESOLVE_DELAY_MS = 3000;
-
 let promiseId = 0;
 
-function createAutoResolvingPromise(onResolve?: () => void): Promise<PromiseData> {
-  const promise = new Promise<PromiseData>((resolve) => {
-    setTimeout(() => {
-      resolve({ id: promiseId++ });
-      if (onResolve) {
-        onResolve();
-      }
-    }, AUTO_RESOLVE_DELAY_MS);
+function createManualPromise(): { promise: Promise<PromiseData>; resolve: () => void } {
+  let resolve: () => void = () => {};
+
+  const id = promiseId++;
+  const promise = new Promise<PromiseData>((_resolve) => {
+    resolve = () => _resolve({ id });
   });
-  return promise;
+
+  return { promise, resolve };
 }
 
 export default function App() {
+  const [outerPromise, setOuterPromise] = React.useState<Promise<PromiseData> | null>(null);
+  const [innerPromise, setInnerPromise] = React.useState<Promise<PromiseData> | null>(null);
+  const [isOuterSuspended, setIsOuterSuspended] = React.useState(false);
+  const [isInnerSuspended, setIsInnerSuspended] = React.useState(false);
+
   const [shouldUseTransition, setShouldUseTransition] = React.useState(false);
-  const [isOuterButtonDisabled, setIsOuterButtonDisabled] = React.useState(true);
-  const [isInnerButtonDisabled, setIsInnerButtonDisabled] = React.useState(true);
-  const [outerPromise, setOuterPromise] = React.useState<Promise<PromiseData>>(() => createAutoResolvingPromise(() => setIsOuterButtonDisabled(false)));
-  const [innerPromise, setInnerPromise] = React.useState<Promise<PromiseData>>(() => createAutoResolvingPromise(() => setIsInnerButtonDisabled(false)));
+
+  const outerResolveRef = React.useRef<() => void | null>(null);
+  const innerResolveRef = React.useRef<() => void | null>(null);
 
   React.useEffect(() => {
-    logEvent('outer boundary starts loading at cycle 1');
-    logEvent('inner boundary starts loading at cycle 1');
+    handleOuterPress();
+    handleInnerPress();
   }, []);
-  
-  const suspendOuter = () => {
-    const newPromise = createAutoResolvingPromise(() => {
-      setIsOuterButtonDisabled(false);
-    });
-
-    setIsOuterButtonDisabled(true);
-    if (shouldUseTransition) {
-      React.startTransition(() => {
-        setOuterPromise(newPromise);
-      });
+    
+  const handleOuterPress = () => {
+    if (isOuterSuspended) {
+      setIsOuterSuspended(false);
+      setTimeout(() => {
+        outerResolveRef.current?.();
+      }, 0);
     } else {
-      setOuterPromise(newPromise);
-    } 
-
-    logEvent('outer boundary starts loading');
+      const { promise, resolve } = createManualPromise();
+      outerResolveRef.current = resolve;
+      setIsOuterSuspended(true);
+      
+      if (shouldUseTransition) {
+        React.startTransition(() => {
+          setOuterPromise(promise);
+        });
+      } else {
+        setOuterPromise(promise);
+      }
+    }
   }
 
-  const suspendInner = () => {
-    const newPromise = createAutoResolvingPromise(() => {
-      setIsInnerButtonDisabled(false);
-    });
-    
-    setIsInnerButtonDisabled(true); 
-    if (shouldUseTransition) {
-      React.startTransition(() => {
-        setInnerPromise(newPromise);
-      });
+  const handleInnerPress = () => {
+    if (isInnerSuspended) {
+      setIsInnerSuspended(false);
+      setTimeout(() => {
+        innerResolveRef.current?.();
+      }, 0);
     } else {
-      setInnerPromise(newPromise);
+      const { promise, resolve } = createManualPromise();
+      innerResolveRef.current = resolve;
+      setIsInnerSuspended(true);
+      
+      if (shouldUseTransition) {
+        React.startTransition(() => {
+          setInnerPromise(promise);
+        });
+      } else {
+        setInnerPromise(promise);
+      }
     }
   }
 
@@ -77,24 +88,21 @@ export default function App() {
         <View style={styles.controls}>
           <ControlButton
             label="Outer"
-            loading={isOuterButtonDisabled}
-            onPress={suspendOuter}
+            loading={isOuterSuspended}
+            onPress={handleOuterPress}
             tone="outer"
           />
           <ControlButton
             label="Inner"
-            loading={isInnerButtonDisabled}
-            onPress={suspendInner}
+            loading={isInnerSuspended}
+            onPress={handleInnerPress}
             tone="inner"
           />
         </View>
 
         <View style={styles.transitionToggle}>
           <View style={styles.transitionCopy}>
-            <Text style={styles.transitionLabel}>Use transition on suspend</Text>
-            <Text style={styles.transitionHint}>
-              Keep revealed content visible while the async load is pending.
-            </Text>
+            <Text style={styles.transitionLabel}>Use Transitions</Text>
           </View>
           <Switch
             value={shouldUseTransition}
@@ -113,10 +121,10 @@ export default function App() {
               />
             }
           >
-            <OuterContent
+            {outerPromise ? <OuterContent
               outerPromise={outerPromise}
               innerPromise={innerPromise}
-            />
+            /> : <Text>Not Loaded Yet</Text>}
           </React.Suspense>
         </View>
       </ScrollView>

@@ -12,7 +12,7 @@ type Props = {
 export function InnerContent({ dataPromise }: Props) {
   const data = use(dataPromise);
 
-  useLifecycleTrace('InnerContent', `cycle ${data.id}`);
+  useLifecycleTrace('InnerContent', `promise ${data.id}`);
 
   return (
     <View style={[styles.card, styles.innerCard]}>
