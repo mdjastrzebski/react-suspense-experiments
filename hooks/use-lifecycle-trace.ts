@@ -4,27 +4,25 @@ import { logEvent } from '../utils/log-event';
 
 export function useLifecycleTrace(name: string, details?: string) {
   const hasCommittedRef = useRef(false);
-  const suffix = details ? ` | ${details}` : '';
+  const suffix = details ? ` (${details})` : '';
 
   const renderPhase = hasCommittedRef.current ? 'update' : 'mount';
-  logEvent(`${name}: render (${renderPhase})${suffix}`);
+  logEvent(`Render ${name}: ${renderPhase}${suffix}`);
 
   useLayoutEffect(() => {
-    const effectPhase = hasCommittedRef.current ? 'update' : 'mount';
-    logEvent(`${name}: layout effect (${effectPhase})${suffix}`);
+    logEvent(`  Layout effect ${name}${suffix}`);
 
     return () => {
-      logEvent(`${name}: layout effect cleanup${suffix}`);
+      logEvent(`  Layout effect cleanup ${name}${suffix}`);
     };
   });
 
   useEffect(() => {
-    const effectPhase = hasCommittedRef.current ? 'update' : 'mount';
-    logEvent(`${name}: effect (${effectPhase})${suffix}`);
+    logEvent(`  Effect ${name}${suffix}`);
     hasCommittedRef.current = true;
 
     return () => {
-      logEvent(`${name}: effect cleanup${suffix}`);
+      logEvent(`  Effect cleanup ${name}${suffix}`);
     };
   });
 }
