@@ -12,6 +12,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -30,6 +31,9 @@ type SuspenseResource = {
   resolve: () => void;
   suspend: () => void;
 };
+
+const INNER_CARD_HEIGHT = 210;
+const OUTER_CARD_HEIGHT = 420;
 
 function createDeferred(): Deferred {
   let resolve: () => void = () => {};
@@ -126,7 +130,6 @@ function ControlButton({
   tone: 'outer' | 'inner';
 }) {
   const action = status === 'resolved' ? 'Suspend' : 'Resolve';
-  const currentStatus = status === 'resolved' ? 'Loaded' : 'Suspended';
 
   return (
     <Pressable
@@ -140,7 +143,6 @@ function ControlButton({
       <Text style={styles.buttonTitle}>
         {action} {label}
       </Text>
-      <Text style={styles.buttonStatus}>{currentStatus}</Text>
     </Pressable>
   );
 }
@@ -155,9 +157,20 @@ function LoadingCard({
   useLifecycleTrace(label);
 
   return (
-    <View style={[styles.card, styles.loadingCard]}>
-      <Text style={styles.cardTitle}>{boundary}</Text>
-      <ActivityIndicator size="small" color="#d97706" />
+    <View
+      style={[
+        styles.card,
+        styles.loadingCard,
+        boundary === 'Outer' ? styles.outerLoadingCard : styles.innerLoadingCard,
+      ]}
+    >
+      <Text style={styles.cardTitle}>{boundary} Fallback</Text>
+      <Text style={styles.cardState}>Suspended</Text>
+      <ActivityIndicator
+        size="small"
+        color="#d97706"
+        style={styles.fallbackSpinner}
+      />
     </View>
   );
 }
@@ -171,6 +184,12 @@ function InnerContent({ resource }: { resource: SuspenseResource }) {
     <View style={[styles.card, styles.innerCard]}>
       <Text style={styles.cardTitle}>Inner</Text>
       <Text style={styles.cardState}>Loaded</Text>
+      <TextInput
+        defaultValue=""
+        placeholder="Type here to observe native state"
+        placeholderTextColor="#64748b"
+        style={styles.input}
+      />
     </View>
   );
 }
@@ -190,6 +209,12 @@ function OuterContent({
     <View style={[styles.card, styles.outerCard]}>
       <Text style={styles.cardTitle}>Outer</Text>
       <Text style={styles.cardState}>Loaded</Text>
+      <TextInput
+        defaultValue=""
+        placeholder="Type here to observe native state"
+        placeholderTextColor="#64748b"
+        style={styles.input}
+      />
 
       <View style={styles.innerBoundaryWrap}>
         <Suspense
@@ -336,13 +361,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  buttonStatus: {
-    color: '#d8f3ef',
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 4,
-    textAlign: 'center',
-  },
   visualizer: {
     minHeight: 260,
   },
@@ -354,20 +372,26 @@ const styles = StyleSheet.create({
     backgroundColor: '#d7f1eb',
     borderColor: '#1f7a6b',
     borderWidth: 1,
+    minHeight: OUTER_CARD_HEIGHT,
   },
   innerCard: {
     backgroundColor: '#dbeafe',
     borderColor: '#2f5f98',
     borderWidth: 1,
+    minHeight: INNER_CARD_HEIGHT,
   },
   loadingCard: {
     alignItems: 'center',
     backgroundColor: '#fff7ed',
     borderColor: '#f59e0b',
     borderWidth: 1,
-    gap: 8,
-    minHeight: 210,
     justifyContent: 'center',
+  },
+  outerLoadingCard: {
+    minHeight: OUTER_CARD_HEIGHT,
+  },
+  innerLoadingCard: {
+    minHeight: INNER_CARD_HEIGHT,
   },
   cardTitle: {
     color: '#0f172a',
@@ -381,6 +405,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  fallbackSpinner: {
+    marginTop: 16,
+  },
+  input: {
+    backgroundColor: '#ffffff',
+    borderColor: '#cbd5e1',
+    borderRadius: 14,
+    borderWidth: 1,
+    color: '#0f172a',
+    fontSize: 14,
+    marginTop: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   innerBoundaryWrap: {
     marginTop: 18,
