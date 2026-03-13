@@ -1,22 +1,23 @@
+import { use } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useLifecycleTrace } from '../hooks/use-lifecycle-trace';
 import { INNER_CARD_HEIGHT } from '../utils/card-heights';
-import { SuspenseResource } from '../utils/app-types';
+import { PromiseData } from '../utils/app-types';
 
 type Props = {
-  resource: SuspenseResource;
+  dataPromise: Promise<PromiseData>;
 };
 
-export function InnerContent({ resource }: Props) {
-  const data = resource.read();
+export function InnerContent({ dataPromise }: Props) {
+  const data = use(dataPromise);
 
-  useLifecycleTrace('InnerContent', `cycle ${data.cycle}`);
+  useLifecycleTrace('InnerContent', `cycle ${data.id}`);
 
   return (
     <View style={[styles.card, styles.innerCard]}>
       <Text style={styles.cardTitle}>Inner</Text>
-      <Text style={styles.cardState}>Loaded</Text>
+      <Text style={styles.cardState}>Loaded ({data.id})</Text>
       <TextInput
         defaultValue=""
         placeholder="Type here to observe native state"

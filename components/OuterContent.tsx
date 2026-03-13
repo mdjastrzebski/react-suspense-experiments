@@ -1,26 +1,26 @@
-import { Suspense } from 'react';
+import { Suspense, use } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useLifecycleTrace } from '../hooks/use-lifecycle-trace';
 import { OUTER_CARD_HEIGHT } from '../utils/card-heights';
-import { SuspenseResource } from '../utils/app-types';
+import { PromiseData } from '../utils/app-types';
 import { InnerContent } from './InnerContent';
 import { LoadingComponent } from './LoadingComponent';
 
 type Props = {
-  outerResource: SuspenseResource;
-  innerResource: SuspenseResource;
+  outerPromise: Promise<PromiseData>;
+  innerPromise: Promise<PromiseData>;
 };
 
-export function OuterContent({ outerResource, innerResource }: Props) {
-  const data = outerResource.read();
+export function OuterContent({ outerPromise, innerPromise }: Props) {
+  const data = use(outerPromise);
 
-  useLifecycleTrace('OuterContent', `cycle ${data.cycle}`);
+  useLifecycleTrace('OuterContent', `cycle ${data.id}`);
 
   return (
     <View style={[styles.card, styles.outerCard]}>
       <Text style={styles.cardTitle}>Outer</Text>
-      <Text style={styles.cardState}>Loaded</Text>
+      <Text style={styles.cardState}>Loaded ({data.id})</Text>
       <TextInput
         defaultValue=""
         placeholder="Type here to observe native state"
@@ -37,7 +37,7 @@ export function OuterContent({ outerResource, innerResource }: Props) {
             />
           }
         >
-          <InnerContent resource={innerResource} />
+          <InnerContent dataPromise={innerPromise} />
         </Suspense>
       </View>
     </View>

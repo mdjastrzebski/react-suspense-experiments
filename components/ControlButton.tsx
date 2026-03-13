@@ -1,28 +1,27 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { BoundaryStatus } from '../utils/app-types';
 
 type Props = {
   label: string;
-  status: BoundaryStatus;
+loading: boolean;
   onPress: () => void;
   tone: 'outer' | 'inner';
 };
 
-export function ControlButton({ label, status, onPress, tone }: Props) {
-  const action = status === 'resolved' ? 'Suspend' : 'Resolve';
+export function ControlButton({ label, loading, onPress, tone }: Props) {
+  const title = loading ? 'Loading...' : `Suspend ${label}`;
 
   return (
     <Pressable
+      disabled={loading}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         tone === 'outer' ? styles.outerButton : styles.innerButton,
+        loading && styles.buttonDisabled,
         pressed && styles.buttonPressed,
       ]}
     >
-      <Text style={styles.buttonTitle}>
-        {action} {label}
-      </Text>
+      <Text style={styles.buttonTitle}>{title}</Text>
     </Pressable>
   );
 }
@@ -49,6 +48,9 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.88,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
   },
   buttonTitle: {
     color: '#ffffff',
